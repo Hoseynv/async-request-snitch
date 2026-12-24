@@ -33,11 +33,13 @@ class JsonSnitchServer
     ];
 
     protected AsyncRequestJson $api;
+    protected WebSocketTunnel $tunnel;
 
     public function __construct()
     {
         $this->api = new AsyncRequestJson();
         $this->api->setResponseHandler(HandlerEnum::Basic);
+        $this->tunnel = new WebSocketTunnel();
     }
 
     public function start(string $host, string|int $port): void
@@ -58,6 +60,9 @@ class JsonSnitchServer
 
     public function __invoke(ServerRequestInterface $request): PromiseInterface|Response
     {
+        if (WebSocketTunnel::isUpgradeRequest($request))
+            return $this->tunnel->open($request);
+
         $method = $request->getMethod();
         $headers = $request->getHeaders();
 
